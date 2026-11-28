@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161c">
+<title>Panel de Casa</title>
+<style>
+  :root{
+    --bg:#14161c; --card:#1f232c; --card2:#272c37; --txt:#f4f5f7; --muted:#b4bac6;
+    --rojo:#e5484d; --ambar:#f5a524; --azul:#3e8ef7; --verde:#30a46c; --gris:#8b93a3; --morado:#8e6cf0;
+    --sol:#ffd23f; --valle:#30a46c; --llano:#f59e0b; --punta:#e5484d;
+    --r:22px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:20px;
+    -webkit-user-select:none;user-select:none}
+  main{max-width:900px;margin:0 auto;padding:18px 18px 40px}
+
+  /* Cabecera */
+  .top{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:14px}
+  .hora{font-size:72px;font-weight:700;line-height:1;letter-spacing:-1px}
+  .fecha{font-size:24px;color:var(--muted);margin-top:6px;text-transform:capitalize}
+  .tiempo{text-align:right}
+  .tiempo .ico{font-size:60px;line-height:1}
+  .tiempo .t{font-size:40px;font-weight:700}
+  .tiempo .mm{font-size:20px;color:var(--muted)}
+
+  /* Tarjeta mejores horas */
+  .solar{background:var(--card);border-radius:var(--r);padding:20px 22px;margin-bottom:22px;border:2px solid #2f3542}
+  .solar .tit{font-size:20px;color:var(--muted);margin-bottom:4px}
+  .solar .big{font-size:36px;font-weight:800;line-height:1.15}
+  .solar .sub{font-size:21px;color:#dfe3ea;margin-top:8px;line-height:1.35}
+  .tira{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;margin-top:16px}
+  .tira div{height:34px;border-radius:5px;position:relative}
+  .tira div.ahora{outline:3px solid #fff;outline-offset:1px;z-index:1}
+  .horas{display:grid;grid-template-columns:repeat(24,1fr);font-size:15px;color:var(--muted);margin-top:4px}
+  .horas span{grid-column:span 3}
+  .ley{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:17px;color:var(--muted)}
+  .ley i{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+
+  /* Grupos */
+  .grupo{margin-bottom:20px}
+  .gtit{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700;margin:0 0 10px 4px;letter-spacing:.3px}
+  .gtit .barra{width:10px;height:26px;border-radius:5px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    min-height:170px;border-radius:var(--r);background:var(--card2);color:var(--txt);text-decoration:none;
+    border-top:8px solid var(--c);padding:14px 8px;text-align:center;transition:transform .08s}
+  .tile:active{transform:scale(.96);filter:brightness(1.2)}
+  .tile .e{font-size:64px;line-height:1}
+  .tile .n{font-size:22px;font-weight:700;line-height:1.15}
+  .tile .d{font-size:16px;color:var(--muted);margin-top:-6px}
+  .tile.add{background:transparent;border:3px dashed #4a5263;border-top:3px dashed #4a5263;color:var(--muted)}
+  .tile .x{display:none}
+  body.editando .tile .x{display:flex;position:absolute;top:6px;right:6px;width:44px;height:44px;border-radius:50%;
+    background:var(--rojo);color:#fff;font-size:26px;align-items:center;justify-content:center;border:0}
+  body.editando .tile:not(.add){animation:temb .25s infinite alternate}
+  @keyframes temb{from{transform:rotate(-1deg)}to{transform:rotate(1deg)}}
+
+  .pie{display:flex;justify-content:center;margin-top:26px}
+  .btnpie{background:none;border:2px solid #343b49;color:var(--muted);font-size:18px;border-radius:40px;padding:12px 24px}
+  .aviso{font-size:16px;color:var(--muted);text-align:center;margin-top:10px}
+  .bandaedit{display:none;position:sticky;top:0;z-index:5;background:var(--ambar);color:#111;font-weight:700;
+    padding:14px 18px;border-radius:14px;margin-bottom:14px;align-items:center;justify-content:space-between;gap:10px}
+  body.editando .bandaedit{display:flex}
+  .bandaedit button{font-size:20px;padding:10px 20px;border-radius:12px;border:0;background:#111;color:#fff;font-weight:700}
+
+  /* Diálogo */
+  dialog{border:0;border-radius:24px;background:var(--card);color:var(--txt);width:min(680px,94vw);padding:24px}
+  dialog::backdrop{background:rgba(0,0,0,.65)}
+  dialog h2{margin:0 0 16px;font-size:28px}
+  label{display:block;font-size:19px;color:var(--muted);margin:14px 0 6px}
+  input,select{width:100%;font-size:22px;padding:14px;border-radius:12px;border:2px solid #3a4150;background:#12141a;color:var(--txt)}
+  .emojis{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+  .emojis button{font-size:34px;padding:6px;border-radius:12px;border:2px solid transparent;background:#12141a}
+  .emojis button.sel{border-color:var(--ambar)}
+  .ayuda{font-size:16px;color:var(--muted);margin-top:6px;line-height:1.35}
+  .acc{display:flex;gap:12px;justify-content:flex-end;margin-top:22px}
+  .acc button{font-size:21px;padding:14px 24px;border-radius:14px;border:0;font-weight:700}
+  .ok{background:var(--verde);color:#fff}.no{background:#3a4150;color:#fff}
+  .err{color:#ff8a8f;font-size:17px;margin-top:8px;min-height:1em}
+</style>
+</head>
+<body>
+<main>
+  <div class="bandaedit">
+    <span>✏️ Modo edición: pulsa ✖ para quitar un icono</span>
+    <button id="finEdit">Terminar</button>
+  </div>
+
+  <header class="top">
+    <div>
+      <div class="hora" id="hora">--:--</div>
+      <div class="fecha" id="fecha"></div>
+    </div>
+    <div class="tiempo" id="tiempo">
+      <div class="ico">⏳</div>
+      <div class="t">--°</div>
+      <div class="mm">Antequera</div>
+    </div>
+  </header>
+
+  <section class="solar" id="solar">
+    <div class="tit">⚡ ¿Cuándo poner los electrodomésticos?</div>
+    <div class="big">Cargando previsión…</div>
+  </section>
+
+  <div id="grupos"></div>
+
+  <div class="pie">
+    <button class="btnpie" id="btnEdit">⚙️ Mantén pulsado para editar</button>
+  </div>
+  <div class="aviso" id="aviso"></div>
+</main>
+
+<dialog id="dlg">
+  <h2>➕ Añadir aplicación</h2>
+  <label for="fNombre">Nombre que se verá</label>
+  <input id="fNombre" maxlength="22" placeholder="Ej.: WhatsApp">
+  <label for="fPkg">Enlace de Google Play (o nombre del paquete)</label>
+  <input id="fPkg" placeholder="https://play.google.com/store/apps/details?id=…" autocapitalize="off" autocomplete="off" spellcheck="false">
+  <div class="ayuda">En Play Store, abre la app → menú ⋮ → <b>Compartir</b> → <b>Copiar</b>, y pégalo aquí.</div>
+  <label for="fGrupo">Grupo (color)</label>
+  <select id="fGrupo"></select>
+  <label>Icono</label>
+  <div class="emojis" id="fEmojis"></div>
+  <div class="err" id="fErr"></div>
+  <div class="acc">
+    <button class="no" id="fCancel">Cancelar</button>
+    <button class="ok" id="fOk">Añadir</button>
+  </div>
+</dialog>
+
+<script>
+/* ============================================================
+   CONFIGURACIÓN — se puede cambiar aquí
+   ============================================================ */
+const LUGAR = { nombre:"Antequera", lat:37.0194, lon:-4.5612 };
+const PLACAS = { kWp:5.5, inclinacion:30, azimut:0 /* 0 = sur */, rendimiento:0.80 };
+const UMBRAL_KW = 2.0;   // a partir de esta producción solar se considera "buena hora"
+const CLAVE = "panelCasa.v1";
+
+const GRUPOS = [
+  { id:"seg",  nombre:"SEGURIDAD",          color:"var(--rojo)"  },
+  { id:"ene",  nombre:"ENERGÍA",            color:"var(--ambar)" },
+  { id:"cli",  nombre:"CLIMA Y AGUA",       color:"var(--azul)"  },
+  { id:"ele",  nombre:"ELECTRODOMÉSTICOS",  color:"var(--verde)" },
+  { id:"tab",  nombre:"TABLET",             color:"var(--gris)"  },
+];
+
+const APPS_INICIALES = [
+  { id:"irisco",  grupo:"seg", e:"🚨", n:"Alarma",          d:"iRISCO",           pkg:"com.homeguard" },
+  { id:"hik",     grupo:"seg", e:"📹", n:"Cámaras",         d:"Hik-Connect",      pkg:"com.connect.enduser" },
+  { id:"fermax",  grupo:"seg", e:"🔔", n:"Portero",         d:"Fermax DuoxMe",    pkg:"com.fermax.blue.app" },
+  { id:"solar",   grupo:"ene", e:"☀️", n:"Placas solares",  d:"Solar.web",        pkg:"com.fronius.solarweb" },
+  { id:"wibeee",  grupo:"ene", e:"⚡", n:"Consumo luz",     d:"Wibeee Nest",      pkg:"com.energy.wibeee" },
+  { id:"airzone", grupo:"cli", e:"🌡️", n:"Calefacción y A/C", d:"Airzone Cloud",  pkg:"es.altra.airzone" },
+  { id:"daikin",  grupo:"cli", e:"♨️", n:"Aerotermia",      d:"Daikin Onecta",    pkg:"com.daikineurope.online.controller" },
+  { id:"homecon", grupo:"ele", e:"🍽️", n:"Lavavajillas",    d:"Home Connect",     pkg:"com.bshg.homeconnect.android.release" },
+  { id:"conga",   grupo:"ele", e:"🤖", n:"Robot limpieza",  d:"Cecotec",          pkg:"", buscar:"Cecotec Conga" },
+  { id:"mcuis",   grupo:"ele", e:"🍲", n:"Robot cocina",    d:"Monsieur Cuisine", pkg:"com.monsieurcuisine.companion" },
+  { id:"todas",   grupo:"tab", e:"📱", n:"Todas las apps",  d:"Resto de la tablet", tipo:"launcher" },
+  { id:"chrome",  grupo:"tab", e:"🌐", n:"Internet",        d:"Chrome",           pkg:"com.android.chrome" },
+  { id:"ajustes", grupo:"tab", e:"⚙️", n:"Ajustes",         d:"de la tablet",     tipo:"ajustes" },
+];
+
+// Pantalla de inicio original de la tablet (para el botón "Todas las apps")
+const LAUNCHER_POR_DEFECTO = "com.android.launcher3";
+
+const EMOJIS = ["📱","💬","📞","📷","🖼️","🎵","📺","🎬","📰","🌐","🗺️","🛒","🏦","💊","🏥","🚗",
+                "🔒","💡","🔌","🌡️","💧","🧺","🍳","☕","🐶","🌱","📅","✉️","🎮","⭐","❤️","🏠"];
+
+/* ============================================================
+   DATOS GUARDADOS
+   ============================================================ */
+function cargar(){
+  try{
+    const d = JSON.parse(localStorage.getItem(CLAVE));
+    if(d && Array.isArray(d.apps)) return d;
+  }catch(e){}
+  return { apps: APPS_INICIALES.map(a=>({...a})), launcher: LAUNCHER_POR_DEFECTO };
+}
+function guardar(){ localStorage.setItem(CLAVE, JSON.stringify(estado)); }
+let estado = cargar();
+
+/* ============================================================
+   ENLACES A LAS APPS (intent de Android)
+   ============================================================ */
+function enlace(a){
+  const NT = "launchFlags=0x10000000;";
+  if(a.tipo==="ajustes") return "intent:#Intent;action=android.settings.SETTINGS;"+NT+"end";
+  if(a.tipo==="launcher") return "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.HOME;package="+(estado.launcher||LAUNCHER_POR_DEFECTO)+";"+NT+"end";
+  if(!a.pkg) return "https://play.google.com/store/search?q="+encodeURIComponent(a.buscar||a.d||a.n)+"&c=apps";
+  return "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package="+a.pkg+";"+NT
+       + "S.browser_fallback_url="+encodeURIComponent("https://play.google.com/store/apps/details?id="+a.pkg)+";end";
+}
+
+/* ============================================================
+   PINTAR ICONOS
+   ============================================================ */
+const esc = s => String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function pintar(){
+  const cont = document.getElementById("grupos");
+  let html = "";
+  GRUPOS.forEach((g,i)=>{
+    const apps = estado.apps.filter(a=>a.grupo===g.id);
+    const ultimo = i===GRUPOS.length-1;
+    if(!apps.length && !ultimo) return;
+    html += `<section class="grupo"><h2 class="gtit"><span class="barra" style="background:${g.color}"></span>${g.nombre}</h2><div class="grid">`;
+    apps.forEach(a=>{
+      html += `<a class="tile" style="--c:${g.color}" href="${esc(enlace(a))}" data-id="${esc(a.id)}">
+                 <button class="x" data-quitar="${esc(a.id)}" aria-label="Quitar">✖</button>
+                 <span class="e">${esc(a.e)}</span><span class="n">${esc(a.n)}</span>${a.d?`<span class="d">${esc(a.d)}</span>`:""}</a>`;
+    });
+    if(ultimo) html += `<button class="tile add" id="btnAdd"><span class="e">➕</span><span class="n">Añadir app</span></button>`;
+    html += `</div></section>`;
+  });
+  cont.innerHTML = html;
+  document.getElementById("btnAdd").onclick = abrirAlta;
+}
+
+document.getElementById("grupos").addEventListener("click", ev=>{
+  const q = ev.target.closest("[data-quitar]");
+  if(q){
+    ev.preventDefault(); ev.stopPropagation();
+    const a = estado.apps.find(x=>x.id===q.dataset.quitar);
+    if(a && confirm(`¿Quitar "${a.n}" del panel?\n(La aplicación NO se desinstala)`)){
+      estado.apps = estado.apps.filter(x=>x.id!==a.id); guardar(); pintar();
+    }
+    return;
+  }
+  if(document.body.classList.contains("editando") && ev.target.closest(".tile:not(.add)")) ev.preventDefault();
+});
+
+/* ---- Modo edición: mantener pulsado 2 segundos ---- */
+(function(){
+  const b = document.getElementById("btnEdit"); let t;
+  const ini = e=>{ e.preventDefault(); t=setTimeout(()=>{ document.body.classList.add("editando"); menuEdicion(); },2000); };
+  const fin = ()=>clearTimeout(t);
+  b.addEventListener("pointerdown",ini); ["pointerup","pointerleave","pointercancel"].forEach(x=>b.addEventListener(x,fin));
+  document.getElementById("finEdit").onclick = ()=>document.body.classList.remove("editando");
+})();
+function menuEdicion(){
+  const r = prompt("MODO EDICIÓN\n\nPulsa ✖ en un icono para quitarlo.\n\nOpciones avanzadas (escribe el número o pulsa Cancelar):\n1 = Restaurar el panel original\n2 = Cambiar la pantalla de inicio original (ahora: "+(estado.launcher||LAUNCHER_POR_DEFECTO)+")\n3 = Cambiar la app del robot Cecotec");
+  if(r==="1" && confirm("¿Volver al panel original? Se perderán las apps añadidas.")){
+    estado = { apps: APPS_INICIALES.map(a=>({...a})), launcher: estado.launcher }; guardar(); pintar();
+  } else if(r==="2"){
+    const p = prompt("Nombre del paquete de la pantalla de inicio original:", estado.launcher||LAUNCHER_POR_DEFECTO);
+    if(p){ estado.launcher = p.trim(); guardar(); pintar(); }
+  } else if(r==="3"){
+    const p = prompt("Pega el enlace de Google Play de la app de tu robot Conga:");
+    const pkg = extraerPaquete(p||"");
+    if(pkg){ const a = estado.apps.find(x=>x.id==="conga"); if(a){ a.pkg=pkg; guardar(); pintar(); } }
+  }
+}
+
+/* ---- Alta de una app nueva ---- */
+let emojiSel = EMOJIS[0];
+function extraerPaquete(t){
+  t = t.trim();
+  const m = t.match(/[?&]id=([A-Za-z0-9_.]+)/); if(m) return m[1];
+  if(/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$/.test(t)) return t;
+  return null;
+}
+function abrirAlta(){
+  const d = document.getElementById("dlg");
+  document.getElementById("fNombre").value=""; document.getElementById("fPkg").value=""; document.getElementById("fErr").textContent="";
+  document.getElementById("fGrupo").innerHTML = GRUPOS.map(g=>`<option value="${g.id}" ${g.id==="tab"?"selected":""}>${g.nombre}</option>`).join("");
+  emojiSel = EMOJIS[0];
+  document.getElementById("fEmojis").innerHTML = EMOJIS.map(e=>`<button type="button" class="${e===emojiSel?"sel":""}">${e}</button>`).join("");
+  d.showModal();
+}
+document.getElementById("fEmojis").addEventListener("click",ev=>{
+  const b = ev.target.closest("button"); if(!b) return;
+  emojiSel = b.textContent;
+  [...ev.currentTarget.children].forEach(x=>x.classList.toggle("sel",x===b));
+});
+document.getElementById("fCancel").onclick = ()=>document.getElementById("dlg").close();
+document.getElementById("fOk").onclick = ()=>{
+  const n = document.getElementById("fNombre").value.trim();
+  const pkg = extraerPaquete(document.getElementById("fPkg").value);
+  const err = document.getElementById("fErr");
+  if(!n){ err.textContent="Escribe el nombre."; return; }
+  if(!pkg){ err.textContent="No reconozco el enlace. Pega el enlace de Google Play de la app."; return; }
+  estado.apps.push({ id:"u"+Date.now(), grupo:document.getElementById("fGrupo").value, e:emojiSel, n, d:"", pkg });
+  guardar(); pintar(); document.getElementById("dlg").close();
+};
+
+/* ============================================================
+   RELOJ
+   ============================================================ */
+function reloj(){
+  const ahora = new Date();
+  document.getElementById("hora").textContent = ahora.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
+  document.getElementById("fecha").textContent = ahora.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});
+}
+reloj(); setInterval(reloj, 10000);
+
+/* ============================================================
+   TARIFA 2.0TD (península): punta / llano / valle
+   ============================================================ */
+function pascua(y){ // domingo de Pascua (algoritmo gregoriano)
+  const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
+        h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),
+        mes=Math.floor((h+l-7*m+114)/31),dia=((h+l-7*m+114)%31)+1;
+  return new Date(y,mes-1,dia);
+}
+function esFestivoNacional(f){
+  const md = (f.getMonth()+1)+"-"+f.getDate();
+  if(["1-1","1-6","5-1","8-15","10-12","11-1","12-6","12-8","12-25"].includes(md)) return true;
+  const vs = pascua(f.getFullYear()); vs.setDate(vs.getDate()-2); // Viernes Santo
+  return vs.getMonth()===f.getMonth() && vs.getDate()===f.getDate();
+}
+function diaBarato(f){ const d=f.getDay(); return d===0 || d===6 || esFestivoNacional(f); }
+function periodo(f,h){
+  if(diaBarato(f) || h<8) return "valle";
+  if((h>=10&&h<14)||(h>=18&&h<22)) return "punta";
+  return "llano";
+}
+
+/* ============================================================
+   TIEMPO Y PRODUCCIÓN SOLAR (Open-Meteo, gratuito, sin registro)
+   ============================================================ */
+const WMO = {0:["☀️","Despejado"],1:["🌤️","Casi despejado"],2:["⛅","Nubes y claros"],3:["☁️","Nublado"],
+  45:["🌫️","Niebla"],48:["🌫️","Niebla"],51:["🌦️","Llovizna"],53:["🌦️","Llovizna"],55:["🌦️","Llovizna"],
+  61:["🌧️","Lluvia"],63:["🌧️","Lluvia"],65:["🌧️","Lluvia fuerte"],66:["🌧️","Lluvia helada"],67:["🌧️","Lluvia helada"],
+  71:["🌨️","Nieve"],73:["🌨️","Nieve"],75:["🌨️","Nieve"],77:["🌨️","Nieve"],80:["🌦️","Chubascos"],81:["🌧️","Chubascos"],
+  82:["⛈️","Chubascos fuertes"],85:["🌨️","Nieve"],86:["🌨️","Nieve"],95:["⛈️","Tormenta"],96:["⛈️","Tormenta"],99:["⛈️","Tormenta"]};
+const wmo = c => WMO[c] || ["🌡️",""];
+const hh = h => String(h).padStart(2,"0")+":00";
+
+async function tiempo(){
+  const url = "https://api.open-meteo.com/v1/forecast?latitude="+LUGAR.lat+"&longitude="+LUGAR.lon
+    + "&current=temperature_2m,weather_code&hourly=global_tilted_irradiance,weather_code"
+    + "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunset"
+    + "&tilt="+PLACAS.inclinacion+"&azimuth="+PLACAS.azimut+"&timezone=Europe%2FMadrid&forecast_days=3";
+  let datos;
+  try{
+    const r = await fetch(url,{cache:"no-store"}); if(!r.ok) throw 0;
+    datos = await r.json();
+    localStorage.setItem(CLAVE+".tiempo", JSON.stringify({t:Date.now(),datos}));
+    document.getElementById("aviso").textContent = "";
+  }catch(e){
+    const c = JSON.parse(localStorage.getItem(CLAVE+".tiempo")||"null");
+    if(!c){ document.querySelector("#solar .big").textContent="Sin conexión a Internet"; return; }
+    datos = c.datos;
+    document.getElementById("aviso").textContent = "Sin conexión. Previsión guardada de las "+new Date(c.t).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
+  }
+  pintarTiempo(datos); pintarSolar(datos);
+}
+
+function pintarTiempo(d){
+  const [ico,txt] = wmo(d.current.weather_code);
+  document.getElementById("tiempo").innerHTML =
+    `<div class="ico">${ico}</div><div class="t">${Math.round(d.current.temperature_2m)}°</div>
+     <div class="mm">${txt} · ↑${Math.round(d.daily.temperature_2m_max[0])}° ↓${Math.round(d.daily.temperature_2m_min[0])}°</div>`;
+}
+
+function pintarSolar(d){
+  const ahora = new Date();
+  // Si ya ha pasado lo mejor del día (1 h antes de la puesta de sol), mostramos mañana
+  const puesta = new Date(d.daily.sunset[0]);
+  const idxDia = (ahora > new Date(puesta.getTime()-3600e3)) ? 1 : 0;
+  const fechaStr = d.daily.time[idxDia];
+  const [Y,M,D] = fechaStr.split("-").map(Number);
+  const fecha = new Date(Y,M-1,D);
+  const esHoy = idxDia===0;
+
+  // kW estimados por hora. Open-Meteo da la media de la hora ANTERIOR a cada marca horaria,
+  // así que la hora h..h+1 corresponde al valor de la marca h+1.
+  const kw = [];
+  for(let h=0;h<24;h++){
+    const marca = fechaStr+"T"+hh(h+1>23?0:h+1).slice(0,5);
+    let i = d.hourly.time.indexOf(h===23 ? d.daily.time[idxDia+1]+"T00:00" : marca);
+    const g = i>=0 ? (d.hourly.global_tilted_irradiance[i]||0) : 0;
+    kw.push(g/1000*PLACAS.kWp*PLACAS.rendimiento);
+  }
+  const maxKw = Math.max(...kw);
+  const desde = esHoy ? ahora.getHours() : 0;
+
+  // Bloque continuo más largo con buena producción (desde la hora actual si es hoy)
+  const umbral = maxKw>=UMBRAL_KW ? UMBRAL_KW : Math.max(1.0, maxKw*0.75);
+  let mejor=null, ini=null;
+  for(let h=desde; h<=24; h++){
+    const ok = h<24 && kw[h]>=umbral;
+    if(ok && ini===null) ini=h;
+    if(!ok && ini!==null){ if(!mejor || h-ini > mejor[1]-mejor[0]) mejor=[ini,h]; ini=null; }
+  }
+  const barato = diaBarato(fecha);
+  const cuando = esHoy ? "hoy" : "mañana";
+  let big, sub;
+  if(mejor && maxKw>=1.0){
+    const kwMedio = (kw.slice(mejor[0],mejor[1]).reduce((a,b)=>a+b,0)/(mejor[1]-mejor[0])).toFixed(1).replace(".",",");
+    big = (maxKw>=UMBRAL_KW?"☀️ ":"🌤️ ") + "Mejor "+cuando+": de "+hh(mejor[0])+" a "+hh(mejor[1]);
+    sub = (maxKw>=UMBRAL_KW
+            ? "Las placas darán unos "+kwMedio+" kW. Buen momento para lavavajillas, lavadora, horno y robot."
+            : "Poco sol (unos "+kwMedio+" kW). Mejor un solo aparato a la vez.")
+        + (barato ? " Además "+cuando+" la luz es barata todo el día." : " Evita de 18:00 a 22:00 (luz más cara).");
+  } else {
+    big = "☁️ Poco sol "+cuando;
+    sub = barato ? ("Pero "+cuando+" la luz es barata todo el día (fin de semana o festivo).")
+                 : "Lo más barato: de 00:00 a 08:00. Evita de 10:00 a 14:00 y de 18:00 a 22:00.";
+  }
+
+  const color = {valle:"var(--valle)",llano:"var(--llano)",punta:"var(--punta)"};
+  let tira = "";
+  for(let h=0;h<24;h++){
+    const solar = kw[h]>=umbral && maxKw>=1.0;
+    const pasado = esHoy && h<ahora.getHours();
+    tira += `<div class="${esHoy&&h===ahora.getHours()?"ahora":""}" style="background:${solar?"var(--sol)":color[periodo(fecha,h)]};opacity:${pasado?.3:1}" title="${hh(h)}"></div>`;
+  }
+  document.getElementById("solar").innerHTML = `
+    <div class="tit">⚡ ¿Cuándo poner los electrodomésticos? · ${esHoy?"Hoy":"Mañana"}</div>
+    <div class="big">${big}</div>
+    <div class="sub">${sub}</div>
+    <div class="tira">${tira}</div>
+    <div class="horas"><span>0h</span><span>3h</span><span>6h</span><span>9h</span><span>12h</span><span>15h</span><span>18h</span><span>21h</span></div>
+    <div class="ley"><span><i style="background:var(--sol)"></i>Sol (gratis)</span><span><i style="background:var(--valle)"></i>Barata</span>
+      <span><i style="background:var(--llano)"></i>Normal</span><span><i style="background:var(--punta)"></i>Cara</span></div>`;
+}
+
+/* ============================================================
+   ARRANQUE
+   ============================================================ */
+pintar();
+tiempo();
+setInterval(tiempo, 30*60*1000);
+// Mantener la pantalla encendida si el navegador lo permite (Fully Kiosk ya lo hace por sí mismo)
+if("wakeLock" in navigator){ const wl=()=>navigator.wakeLock.request("screen").catch(()=>{}); wl(); document.addEventListener("visibilitychange",()=>{ if(!document.hidden) wl(); }); }
+</script>
+</body>
+</html>
