@@ -156,9 +156,9 @@ const APPS_INICIALES = [
   { id:"fermax",  grupo:"seg", e:"🔔", n:"Portero",         d:"Fermax DuoxMe",    pkg:"com.fermax.blue.app" },
   { id:"solar",   grupo:"ene", e:"☀️", n:"Placas solares",  d:"Solar.web",        pkg:"com.fronius.solarweb" },
   { id:"wibeee",  grupo:"ene", e:"⚡", n:"Consumo luz",     d:"Wibeee Nest",      pkg:"com.energy.wibeee" },
-  { id:"airzone", grupo:"cli", e:"🌡️", n:"Calefacción y A/C", d:"Airzone Cloud",  pkg:"es.altra.airzone" },
-  { id:"daikin",  grupo:"cli", e:"♨️", n:"Aerotermia",      d:"Daikin Onecta",    pkg:"com.daikineurope.online.controller" },
-  { id:"homecon", grupo:"ele", e:"🍽️", n:"Lavavajillas",    d:"Home Connect",     pkg:"com.bshg.homeconnect.android.release" },
+  { id:"airzone", grupo:"cli", e:"🌡️", n:"Calefacción y A/C", d:"Airzone Cloud",  pkg:"es.altra.airzone", via:"store" },
+  { id:"daikin",  grupo:"cli", e:"♨️", n:"Aerotermia",      d:"Daikin Onecta",    pkg:"com.daikineurope.online.controller", via:"store" },
+  { id:"homecon", grupo:"ele", e:"🍽️", n:"Lavavajillas",    d:"Home Connect",     pkg:"com.bshg.homeconnect.android.release", via:"store" },
   { id:"conga",   grupo:"ele", e:"🤖", n:"Robot limpieza",  d:"Cecotec",          pkg:"es.cecotec.forceclima" },
   { id:"mcuis",   grupo:"ele", e:"🍲", n:"Robot cocina",    d:"Monsieur Cuisine", pkg:"com.monsieurcuisine.companion" },
   { id:"todas",   grupo:"tab", e:"📱", n:"Todas las apps",  d:"Resto de la tablet", tipo:"launcher" },
@@ -178,7 +178,11 @@ const EMOJIS = ["📱","💬","📞","📷","🖼️","🎵","📺","🎬","📰
 function cargar(){
   try{
     const d = JSON.parse(localStorage.getItem(CLAVE));
-    if(d && Array.isArray(d.apps)) return d;
+    if(d && Array.isArray(d.apps)){
+      // Mantener al día los datos técnicos de las apps originales (paquete y forma de abrir)
+      d.apps.forEach(a=>{ const o = APPS_INICIALES.find(x=>x.id===a.id); if(o){ a.pkg=o.pkg; a.via=o.via; a.tipo=o.tipo; } });
+      return d;
+    }
   }catch(e){}
   return { apps: APPS_INICIALES.map(a=>({...a})), launcher: LAUNCHER_POR_DEFECTO };
 }
@@ -193,6 +197,8 @@ function enlace(a){
   if(a.tipo==="ajustes") return "intent:#Intent;action=android.settings.SETTINGS;"+NT+"end";
   if(a.tipo==="launcher") return "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.HOME;package="+(estado.launcher||LAUNCHER_POR_DEFECTO)+";"+NT+"end";
   if(!a.pkg) return "https://play.google.com/store/search?q="+encodeURIComponent(a.buscar||a.d||a.n)+"&c=apps";
+  // Apps que Fully no puede abrir directamente: se abre su ficha de Play Store (botón "Abrir")
+  if(a.via==="store") return "market://details?id="+a.pkg;
   // Forma "B": la que funciona en la tablet Acer con Fully Kiosk
   return "intent:#Intent;package="+a.pkg+";end";
 }
@@ -237,7 +243,7 @@ document.getElementById("grupos").addEventListener("click", ev=>{
   if(document.body.classList.contains("editando")){ ev.preventDefault(); return; }
   // Dentro de Fully Kiosk con la "interfaz JavaScript" activada: abrir con su función propia (la más fiable)
   const a = estado.apps.find(x=>x.id===t.dataset.id);
-  if(a && window.fully){
+  if(a && window.fully && a.via!=="store"){
     try{
       if(a.pkg){ fully.startApplication(a.pkg); ev.preventDefault(); }
       else if(a.tipo==="launcher"){ fully.startApplication(estado.launcher||LAUNCHER_POR_DEFECTO); ev.preventDefault(); }
