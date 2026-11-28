@@ -168,6 +168,7 @@ const APPS_INICIALES = [
 
 // Pantalla de inicio original de la tablet (para el botón "Todas las apps")
 const LAUNCHER_POR_DEFECTO = "com.android.launcher3";
+const MODO_DIRECTO = false;   // false = abrir todas las apps a través de su ficha de Play Store
 
 const EMOJIS = ["📱","💬","📞","📷","🖼️","🎵","📺","🎬","📰","🌐","🗺️","🛒","🏦","💊","🏥","🚗",
                 "🔒","💡","🔌","🌡️","💧","🧺","🍳","☕","🐶","🌱","📅","✉️","🎮","⭐","❤️","🏠"];
@@ -198,7 +199,9 @@ function enlace(a){
   if(a.tipo==="launcher") return "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.HOME;package="+(estado.launcher||LAUNCHER_POR_DEFECTO)+";"+NT+"end";
   if(!a.pkg) return "https://play.google.com/store/search?q="+encodeURIComponent(a.buscar||a.d||a.n)+"&c=apps";
   // Apps que Fully no puede abrir directamente: se abre su ficha de Play Store (botón "Abrir")
-  if(a.via==="store") return "market://details?id="+a.pkg;
+  // En esta tablet Fully abre las apps de forma irregular: TODAS van por Play Store (fiable, 2 toques).
+  // Para volver a intentar la apertura directa, cambia MODO_DIRECTO a true.
+  if(a.via==="store" || !MODO_DIRECTO) return "market://details?id="+a.pkg;
   // Forma "B": la que funciona en la tablet Acer con Fully Kiosk
   return "intent:#Intent;package="+a.pkg+";end";
 }
@@ -243,7 +246,7 @@ document.getElementById("grupos").addEventListener("click", ev=>{
   if(document.body.classList.contains("editando")){ ev.preventDefault(); return; }
   // Dentro de Fully Kiosk con la "interfaz JavaScript" activada: abrir con su función propia (la más fiable)
   const a = estado.apps.find(x=>x.id===t.dataset.id);
-  if(a && window.fully && a.via!=="store"){
+  if(MODO_DIRECTO && a && window.fully && a.via!=="store"){
     try{
       if(a.pkg){ fully.startApplication(a.pkg); ev.preventDefault(); }
       else if(a.tipo==="launcher"){ fully.startApplication(estado.launcher||LAUNCHER_POR_DEFECTO); ev.preventDefault(); }
@@ -252,7 +255,7 @@ document.getElementById("grupos").addEventListener("click", ev=>{
   }
   // Plan de rescate: si a los 2,5 s la app no se ha abierto (seguimos viendo el panel),
   // abrimos su ficha de Play Store, donde está el botón "Abrir".
-  if(a && a.pkg && a.via!=="store"){
+  if(MODO_DIRECTO && a && a.pkg && a.via!=="store"){
     salio = false;
     clearTimeout(rescate);
     rescate = setTimeout(()=>{ if(!salio && !document.hidden) location.href = "market://details?id="+a.pkg; }, 2500);
