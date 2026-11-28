@@ -10,7 +10,8 @@
    text-decoration:none;font-size:34px;font-weight:800;border-top:6px solid #f5a524}
 </style></head><body>
 <h1>🔧 Prueba 2</h1>
-<p>Para cada app, toca los botones 1, 2, 3 y 4. Después de cada uno vuelve atrás o pulsa ⭘. Apunta <b>qué número abre bien cada app</b>.</p>
+<p><b>NUEVO: prueba solo los botones 5 y 6.</b> Deberían abrir la ficha de la app en Play Store con el botón «Abrir».</p>
+<p>Para cada app, toca los botones. Después de cada uno vuelve atrás o pulsa ⭘. Apunta <b>qué número abre bien cada app</b>.</p>
 <div id="c"></div>
 <script>
 const APPS=[["🌡️ Airzone Cloud","es.altra.airzone"],["♨️ Daikin Onecta","com.daikineurope.online.controller"],["🍽️ Home Connect","com.bshg.homeconnect.android.release"]];
@@ -19,6 +20,8 @@ const F=[
  p=>"intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package="+p+";launchFlags=0x10200000;end",
  p=>"intent:#Intent;action=android.intent.action.MAIN;package="+p+";end",
  p=>"market://launch?id="+p,
+ p=>"market://details?id="+p,
+ p=>"intent://details?id="+p+"#Intent;scheme=market;package=com.android.vending;end",
 ];
 let h="";
 APPS.forEach(([n,p])=>{h+="<h2>"+n+"</h2><div class='g'>"+F.map((f,i)=>"<a href='"+f(p)+"'>"+(i+1)+"</a>").join("")+"</div>";});
