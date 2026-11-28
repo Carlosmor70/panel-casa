@@ -250,7 +250,18 @@ document.getElementById("grupos").addEventListener("click", ev=>{
       else if(a.tipo==="ajustes"){ fully.startIntent(enlace(a)); ev.preventDefault(); }
     }catch(e){ /* si falla, se usa el enlace normal */ }
   }
+  // Plan de rescate: si a los 2,5 s la app no se ha abierto (seguimos viendo el panel),
+  // abrimos su ficha de Play Store, donde está el botón "Abrir".
+  if(a && a.pkg && a.via!=="store"){
+    salio = false;
+    clearTimeout(rescate);
+    rescate = setTimeout(()=>{ if(!salio && !document.hidden) location.href = "market://details?id="+a.pkg; }, 2500);
+  }
 });
+let salio = false, rescate = null;
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden){ salio = true; clearTimeout(rescate); } });
+window.addEventListener("blur", ()=>{ salio = true; clearTimeout(rescate); });
+window.addEventListener("pagehide", ()=>{ salio = true; clearTimeout(rescate); });
 
 /* ---- Modo edición: mantener pulsado 2 segundos ---- */
 (function(){
