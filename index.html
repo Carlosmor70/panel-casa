@@ -193,8 +193,8 @@ function enlace(a){
   if(a.tipo==="ajustes") return "intent:#Intent;action=android.settings.SETTINGS;"+NT+"end";
   if(a.tipo==="launcher") return "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.HOME;package="+(estado.launcher||LAUNCHER_POR_DEFECTO)+";"+NT+"end";
   if(!a.pkg) return "https://play.google.com/store/search?q="+encodeURIComponent(a.buscar||a.d||a.n)+"&c=apps";
-  return "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package="+a.pkg+";"+NT
-       + "S.browser_fallback_url="+encodeURIComponent("https://play.google.com/store/apps/details?id="+a.pkg)+";end";
+  // Forma "B": la que funciona en la tablet Acer con Fully Kiosk
+  return "intent:#Intent;package="+a.pkg+";end";
 }
 
 /* ============================================================
