@@ -232,7 +232,18 @@ document.getElementById("grupos").addEventListener("click", ev=>{
     }
     return;
   }
-  if(document.body.classList.contains("editando") && ev.target.closest(".tile:not(.add)")) ev.preventDefault();
+  const t = ev.target.closest(".tile:not(.add)");
+  if(!t) return;
+  if(document.body.classList.contains("editando")){ ev.preventDefault(); return; }
+  // Dentro de Fully Kiosk con la "interfaz JavaScript" activada: abrir con su función propia (la más fiable)
+  const a = estado.apps.find(x=>x.id===t.dataset.id);
+  if(a && window.fully){
+    try{
+      if(a.pkg){ fully.startApplication(a.pkg); ev.preventDefault(); }
+      else if(a.tipo==="launcher"){ fully.startApplication(estado.launcher||LAUNCHER_POR_DEFECTO); ev.preventDefault(); }
+      else if(a.tipo==="ajustes"){ fully.startIntent(enlace(a)); ev.preventDefault(); }
+    }catch(e){ /* si falla, se usa el enlace normal */ }
+  }
 });
 
 /* ---- Modo edición: mantener pulsado 2 segundos ---- */
