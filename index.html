@@ -22,10 +22,16 @@
   .top{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:14px}
   .hora{font-size:72px;font-weight:700;line-height:1;letter-spacing:-1px}
   .fecha{font-size:24px;color:var(--muted);margin-top:6px;text-transform:capitalize}
-  .tiempo{text-align:right}
-  .tiempo .ico{font-size:60px;line-height:1}
-  .tiempo .t{font-size:40px;font-weight:700}
-  .tiempo .mm{font-size:20px;color:var(--muted)}
+  .tiempo{display:flex;gap:14px;align-items:stretch}
+  .tdia{text-align:center;background:var(--card);border-radius:18px;padding:10px 14px;min-width:150px}
+  .tdia .lbl{font-size:18px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+  .tdia .ico{font-size:52px;line-height:1.1}
+  .tdia .t{font-size:34px;font-weight:700}
+  .tdia .mm{font-size:18px;color:var(--muted)}
+  .tdia.man{opacity:.92}
+  .solar + .solar{margin-top:-8px}
+  .solar:empty{display:none}
+  .solar .dia{display:inline-block;background:#2f3542;color:#fff;border-radius:10px;padding:2px 10px;font-weight:700;margin-left:6px}
 
   /* Tarjeta mejores horas */
   .solar{background:var(--card);border-radius:var(--r);padding:20px 22px;margin-bottom:22px;border:2px solid #2f3542}
@@ -108,16 +114,15 @@
       <div class="fecha" id="fecha"></div>
     </div>
     <div class="tiempo" id="tiempo">
-      <div class="ico">⏳</div>
-      <div class="t">--°</div>
-      <div class="mm">Antequera</div>
+      <div class="tdia"><div class="lbl">Ahora</div><div class="ico">⏳</div><div class="t">--°</div><div class="mm">Antequera</div></div>
     </div>
   </header>
 
-  <section class="solar" id="solar">
+  <section class="solar" id="solar0">
     <div class="tit">⚡ ¿Cuándo poner los electrodomésticos?</div>
     <div class="big">Cargando previsión…</div>
   </section>
+  <section class="solar" id="solar1"></section>
 
   <div id="grupos"></div>
 
@@ -380,7 +385,7 @@ async function tiempo(){
   const url = "https://api.open-meteo.com/v1/forecast?latitude="+LUGAR.lat+"&longitude="+LUGAR.lon
     + "&current=temperature_2m,weather_code&hourly=global_tilted_irradiance,weather_code"
     + "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunset"
-    + "&tilt="+PLACAS.inclinacion+"&azimuth="+PLACAS.azimut+"&timezone=Europe%2FMadrid&forecast_days=3";
+    + "&tilt="+PLACAS.inclinacion+"&azimuth="+PLACAS.azimut+"&timezone=Europe%2FMadrid&forecast_days=4";
   let datos;
   try{
     const r = await fetch(url,{cache:"no-store"}); if(!r.ok) throw 0;
@@ -389,7 +394,7 @@ async function tiempo(){
     document.getElementById("aviso").textContent = "";
   }catch(e){
     const c = JSON.parse(localStorage.getItem(CLAVE+".tiempo")||"null");
-    if(!c){ document.querySelector("#solar .big").textContent="Sin conexión a Internet"; return; }
+    if(!c){ document.querySelector("#solar0 .big").textContent="Sin conexión a Internet"; return; }
     datos = c.datos;
     document.getElementById("aviso").textContent = "Sin conexión. Previsión guardada de las "+new Date(c.t).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
   }
@@ -398,17 +403,31 @@ async function tiempo(){
 
 function pintarTiempo(d){
   const [ico,txt] = wmo(d.current.weather_code);
+  const [icoM,txtM] = wmo(d.daily.weather_code[1]);
+  const r = Math.round;
   document.getElementById("tiempo").innerHTML =
-    `<div class="ico">${ico}</div><div class="t">${Math.round(d.current.temperature_2m)}°</div>
-     <div class="mm">${txt} · ↑${Math.round(d.daily.temperature_2m_max[0])}° ↓${Math.round(d.daily.temperature_2m_min[0])}°</div>`;
+    `<div class="tdia"><div class="lbl">Ahora</div><div class="ico">${ico}</div><div class="t">${r(d.current.temperature_2m)}°</div>
+       <div class="mm">↑${r(d.daily.temperature_2m_max[0])}° ↓${r(d.daily.temperature_2m_min[0])}°</div></div>
+     <div class="tdia man"><div class="lbl">Mañana</div><div class="ico">${icoM}</div><div class="t">${r(d.daily.temperature_2m_max[1])}°</div>
+       <div class="mm">${txtM} · ↓${r(d.daily.temperature_2m_min[1])}°</div></div>`;
 }
+
+const NOMBRE_DIA = ["hoy","mañana","pasado mañana"];
+const TITULO_DIA = ["Hoy","Mañana","Pasado mañana"];
 
 function pintarSolar(d){
   const ahora = new Date();
-  // Si ya ha pasado lo mejor del día (1 h antes de la puesta de sol), mostramos mañana
+  // Si ya ha pasado lo mejor de hoy (1 h antes de la puesta de sol), las tarjetas son mañana y pasado mañana
   const puesta = new Date(d.daily.sunset[0]);
-  const idxDia = (ahora > new Date(puesta.getTime()-3600e3)) ? 1 : 0;
+  const base = (ahora > new Date(puesta.getTime()-3600e3)) ? 1 : 0;
+  pintarDia(d, base,   document.getElementById("solar0"), false);
+  pintarDia(d, base+1, document.getElementById("solar1"), true);
+}
+
+function pintarDia(d, idxDia, el, conLeyenda){
+  const ahora = new Date();
   const fechaStr = d.daily.time[idxDia];
+  if(!fechaStr){ el.innerHTML=""; return; }
   const [Y,M,D] = fechaStr.split("-").map(Number);
   const fecha = new Date(Y,M-1,D);
   const esHoy = idxDia===0;
@@ -417,8 +436,8 @@ function pintarSolar(d){
   // así que la hora h..h+1 corresponde al valor de la marca h+1.
   const kw = [];
   for(let h=0;h<24;h++){
-    const marca = fechaStr+"T"+hh(h+1>23?0:h+1).slice(0,5);
-    let i = d.hourly.time.indexOf(h===23 ? d.daily.time[idxDia+1]+"T00:00" : marca);
+    const marca = h===23 ? (d.daily.time[idxDia+1]||"")+"T00:00" : fechaStr+"T"+hh(h+1);
+    const i = d.hourly.time.indexOf(marca);
     const g = i>=0 ? (d.hourly.global_tilted_irradiance[i]||0) : 0;
     kw.push(g/1000*PLACAS.kWp*PLACAS.rendimiento);
   }
@@ -434,7 +453,7 @@ function pintarSolar(d){
     if(!ok && ini!==null){ if(!mejor || h-ini > mejor[1]-mejor[0]) mejor=[ini,h]; ini=null; }
   }
   const barato = diaBarato(fecha);
-  const cuando = esHoy ? "hoy" : "mañana";
+  const cuando = NOMBRE_DIA[idxDia] || "";
   let big, sub;
   if(mejor && maxKw>=1.0){
     const kwMedio = (kw.slice(mejor[0],mejor[1]).reduce((a,b)=>a+b,0)/(mejor[1]-mejor[0])).toFixed(1).replace(".",",");
@@ -456,14 +475,16 @@ function pintarSolar(d){
     const pasado = esHoy && h<ahora.getHours();
     tira += `<div class="${esHoy&&h===ahora.getHours()?"ahora":""}" style="background:${solar?"var(--sol)":color[periodo(fecha,h)]};opacity:${pasado?.3:1}" title="${hh(h)}"></div>`;
   }
-  document.getElementById("solar").innerHTML = `
-    <div class="tit">⚡ ¿Cuándo poner los electrodomésticos? · ${esHoy?"Hoy":"Mañana"}</div>
+  const [icoD] = wmo(d.daily.weather_code[idxDia]);
+  const fechaTxt = fecha.toLocaleDateString("es-ES",{weekday:"long",day:"numeric"});
+  el.innerHTML = `
+    <div class="tit">⚡ ¿Cuándo poner los electrodomésticos? <span class="dia">${icoD} ${TITULO_DIA[idxDia]||""} · ${fechaTxt}</span></div>
     <div class="big">${big}</div>
     <div class="sub">${sub}</div>
     <div class="tira">${tira}</div>
     <div class="horas"><span>0h</span><span>3h</span><span>6h</span><span>9h</span><span>12h</span><span>15h</span><span>18h</span><span>21h</span></div>
-    <div class="ley"><span><i style="background:var(--sol)"></i>Sol (gratis)</span><span><i style="background:var(--valle)"></i>Barata</span>
-      <span><i style="background:var(--llano)"></i>Normal</span><span><i style="background:var(--punta)"></i>Cara</span></div>`;
+    ${conLeyenda?`<div class="ley"><span><i style="background:var(--sol)"></i>Sol (gratis)</span><span><i style="background:var(--valle)"></i>Barata</span>
+      <span><i style="background:var(--llano)"></i>Normal</span><span><i style="background:var(--punta)"></i>Cara</span></div>`:""}`;
 }
 
 /* ============================================================
