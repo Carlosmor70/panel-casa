@@ -81,6 +81,18 @@
   .acc button{font-size:21px;padding:14px 24px;border-radius:14px;border:0;font-weight:700}
   .ok{background:var(--verde);color:#fff}.no{background:#3a4150;color:#fff}
   .err{color:#ff8a8f;font-size:17px;margin-top:8px;min-height:1em}
+
+  /* Modo "solo tiempo" (?solo=tiempo): para abrirlo desde el lanzador Square Home */
+  body.solo #grupos, body.solo .pie{display:none}
+  body.solo .hora{font-size:96px}
+  body.solo .solar{padding:28px}
+  body.solo .solar .big{font-size:44px}
+  body.solo .solar .sub{font-size:26px}
+  body.solo .tira div{height:60px}
+  body.solo .horas{font-size:19px}
+  body.solo .ley{font-size:21px}
+  .volver{display:none}
+  body.solo .volver{display:block;margin-top:24px;text-align:center;color:var(--muted);font-size:20px}
 </style>
 </head>
 <body>
@@ -113,6 +125,7 @@
     <button class="btnpie" id="btnEdit">⚙️ Mantén pulsado para editar</button>
   </div>
   <div class="aviso" id="aviso"></div>
+  <div class="volver">Pulsa ⭘ (inicio) para volver a las aplicaciones</div>
 </main>
 
 <dialog id="dlg">
@@ -456,6 +469,7 @@ function pintarSolar(d){
 /* ============================================================
    ARRANQUE
    ============================================================ */
+if(/[?&]solo=tiempo/.test(location.search)) document.body.classList.add("solo");
 pintar();
 tiempo();
 setInterval(tiempo, 30*60*1000);
