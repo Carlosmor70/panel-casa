@@ -22,6 +22,14 @@
   .top{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:14px}
   .hora{font-size:72px;font-weight:700;line-height:1;letter-spacing:-1px}
   .fecha{font-size:24px;color:var(--muted);margin-top:6px;text-transform:capitalize}
+  .bateria{display:inline-flex;align-items:center;gap:10px;margin-top:10px;padding:6px 14px;border-radius:30px;
+    background:var(--card);font-size:22px;font-weight:700}
+  .bateria .pila{position:relative;width:46px;height:22px;border:3px solid currentColor;border-radius:5px}
+  .bateria .pila::after{content:"";position:absolute;right:-8px;top:4px;width:4px;height:8px;background:currentColor;border-radius:0 2px 2px 0}
+  .bateria .nivel{position:absolute;left:2px;top:2px;bottom:2px;border-radius:2px;background:currentColor}
+  .bateria.baja{color:var(--rojo)} .bateria.media{color:var(--ambar)} .bateria.alta{color:var(--verde)}
+  .bateria .txt{color:var(--txt)}
+  .bateria[hidden]{display:none}
   .tiempo{display:flex;gap:14px;align-items:stretch}
   .tdia{text-align:center;background:var(--card);border-radius:18px;padding:10px 14px;min-width:150px}
   .tdia .lbl{font-size:18px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
@@ -112,6 +120,7 @@
     <div>
       <div class="hora" id="hora">--:--</div>
       <div class="fecha" id="fecha"></div>
+      <div class="bateria" id="bateria" hidden></div>
     </div>
     <div class="tiempo" id="tiempo">
       <div class="tdia"><div class="lbl">Ahora</div><div class="ico">⏳</div><div class="t">--°</div><div class="mm">Antequera</div></div>
@@ -162,8 +171,8 @@ const CLAVE = "panelCasa.v1";
 
 const GRUPOS = [
   { id:"seg",  nombre:"SEGURIDAD",          color:"var(--rojo)"  },
-  { id:"ene",  nombre:"ENERGÍA",            color:"var(--ambar)" },
   { id:"cli",  nombre:"CLIMA Y AGUA",       color:"var(--azul)"  },
+  { id:"ene",  nombre:"ENERGÍA",            color:"var(--ambar)" },
   { id:"ele",  nombre:"ELECTRODOMÉSTICOS",  color:"var(--verde)" },
   { id:"tab",  nombre:"TABLET",             color:"var(--gris)"  },
 ];
@@ -347,6 +356,24 @@ function reloj(){
   document.getElementById("fecha").textContent = ahora.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});
 }
 reloj(); setInterval(reloj, 10000);
+
+/* ============================================================
+   BATERÍA (si el navegador lo permite)
+   ============================================================ */
+function pintarBateria(b){
+  const el = document.getElementById("bateria");
+  const pct = Math.round(b.level*100);
+  el.className = "bateria " + (pct<=20 ? "baja" : pct<=50 ? "media" : "alta");
+  el.innerHTML = `<span class="pila"><span class="nivel" style="width:calc(${pct}% - 4px)"></span></span>`
+               + `<span class="txt">${pct} %${b.charging ? " ⚡ cargando" : (pct<=20 ? " · ¡enchufar!" : "")}</span>`;
+  el.hidden = false;
+}
+if(navigator.getBattery){
+  navigator.getBattery().then(b=>{
+    pintarBateria(b);
+    ["levelchange","chargingchange"].forEach(ev=>b.addEventListener(ev,()=>pintarBateria(b)));
+  }).catch(()=>{});
+}
 
 /* ============================================================
    TARIFA 2.0TD (península): punta / llano / valle
