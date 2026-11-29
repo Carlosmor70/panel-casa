@@ -68,14 +68,14 @@
   .grupo{margin-bottom:20px}
   .gtit{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700;margin:0 0 10px 4px;letter-spacing:.3px}
   .gtit .barra{width:10px;height:26px;border-radius:5px}
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-  .tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
-    min-height:170px;border-radius:var(--r);background:var(--card2);color:var(--txt);text-decoration:none;
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+    min-height:140px;border-radius:var(--r);background:var(--card2);color:var(--txt);text-decoration:none;
     border-top:8px solid var(--c);padding:14px 8px;text-align:center;transition:transform .08s}
   .tile:active{transform:scale(.96);filter:brightness(1.2)}
-  .tile .e{font-size:64px;line-height:1}
-  .tile .n{font-size:22px;font-weight:700;line-height:1.15}
-  .tile .d{font-size:16px;color:var(--muted);margin-top:-6px}
+  .tile .e{font-size:50px;line-height:1}
+  .tile .n{font-size:19px;font-weight:700;line-height:1.15}
+  .tile .d{font-size:14px;color:var(--muted);margin-top:-5px}
   .tile.add{background:transparent;border:3px dashed #4a5263;border-top:3px dashed #4a5263;color:var(--muted)}
   .tile .x{display:none}
   body.editando .tile .x{display:flex;position:absolute;top:6px;right:6px;width:44px;height:44px;border-radius:50%;
@@ -196,6 +196,9 @@ const APPS_INICIALES = [
   { id:"irisco",  grupo:"seg", e:"🚨", n:"Alarma",          d:"iRISCO",           pkg:"com.homeguard" },
   { id:"hik",     grupo:"seg", e:"📹", n:"Cámaras",         d:"Hik-Connect",      pkg:"com.connect.enduser" },
   { id:"fermax",  grupo:"seg", e:"🔔", n:"Portero",         d:"Fermax DuoxMe",    pkg:"com.fermax.blue.app" },
+  // Videollamada por WhatsApp Business. El número NO va aquí (la página es pública):
+  // se escribe una sola vez en la tablet y se guarda solo en ella.
+  { id:"angela",  grupo:"seg", e:"🎥", n:"Angela",          d:"Videollamada",     tipo:"wa", app:"com.whatsapp.w4b" },
   { id:"solar",   grupo:"ene", e:"☀️", n:"Placas solares",  d:"Solar.web",        pkg:"com.fronius.solarweb" },
   { id:"wibeee",  grupo:"ene", e:"⚡", n:"Consumo luz",     d:"Wibeee Nest",      pkg:"com.energy.wibeee" },
   { id:"airzone", grupo:"cli", e:"🌡️", n:"Calefacción y A/C", d:"Airzone Cloud",  pkg:"es.altra.airzone", via:"store" },
@@ -223,11 +226,20 @@ function cargar(){
     const d = JSON.parse(localStorage.getItem(CLAVE));
     if(d && Array.isArray(d.apps)){
       // Mantener al día los datos técnicos de las apps originales (paquete y forma de abrir)
-      d.apps.forEach(a=>{ const o = APPS_INICIALES.find(x=>x.id===a.id); if(o){ a.pkg=o.pkg; a.via=o.via; a.tipo=o.tipo; } });
+      d.apps.forEach(a=>{ const o = APPS_INICIALES.find(x=>x.id===a.id); if(o){ a.pkg=o.pkg; a.via=o.via; a.tipo=o.tipo; a.app=o.app; } });
+      // Versión 2: añadir el icono de videollamada de Angela (detrás del portero)
+      if((d.v||1) < 2){
+        if(!d.apps.some(a=>a.id==="angela")){
+          const nuevo = {...APPS_INICIALES.find(x=>x.id==="angela")};
+          const i = d.apps.findIndex(a=>a.id==="fermax");
+          d.apps.splice(i>=0 ? i+1 : d.apps.length, 0, nuevo);
+        }
+        d.v = 2; localStorage.setItem(CLAVE, JSON.stringify(d));
+      }
       return d;
     }
   }catch(e){}
-  return { apps: APPS_INICIALES.map(a=>({...a})), launcher: LAUNCHER_POR_DEFECTO };
+  return { v:2, apps: APPS_INICIALES.map(a=>({...a})), launcher: LAUNCHER_POR_DEFECTO };
 }
 function guardar(){ localStorage.setItem(CLAVE, JSON.stringify(estado)); }
 let estado = cargar();
@@ -238,6 +250,8 @@ let estado = cargar();
 function enlace(a){
   const NT = "launchFlags=0x10000000;";
   if(a.tipo==="ajustes") return "intent:#Intent;action=android.settings.SETTINGS;"+NT+"end";
+  // Contacto de WhatsApp: abre la conversación (desde ahí, botón 🎥 para la videollamada)
+  if(a.tipo==="wa") return a.tel ? "intent://send?phone="+a.tel+"#Intent;scheme=whatsapp;package="+(a.app||"com.whatsapp.w4b")+";end" : "#";
   if(a.tipo==="launcher") return "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.HOME;package="+(estado.launcher||LAUNCHER_POR_DEFECTO)+";"+NT+"end";
   if(!a.pkg) return "https://play.google.com/store/search?q="+encodeURIComponent(a.buscar||a.d||a.n)+"&c=apps";
   // Apps que Fully no puede abrir directamente: se abre su ficha de Play Store (botón "Abrir")
@@ -288,6 +302,12 @@ document.getElementById("grupos").addEventListener("click", ev=>{
   if(document.body.classList.contains("editando")){ ev.preventDefault(); return; }
   // Dentro de Fully Kiosk con la "interfaz JavaScript" activada: abrir con su función propia (la más fiable)
   const a = estado.apps.find(x=>x.id===t.dataset.id);
+  // Contacto de WhatsApp sin número todavía: pedirlo una vez y guardarlo solo en esta tablet
+  if(a && a.tipo==="wa" && !a.tel){
+    ev.preventDefault();
+    pedirTelefono(a);
+    return;
+  }
   if(MODO_DIRECTO && a && window.fully && a.via!=="store"){
     try{
       if(a.pkg){ fully.startApplication(a.pkg); ev.preventDefault(); }
@@ -303,6 +323,14 @@ document.getElementById("grupos").addEventListener("click", ev=>{
     rescate = setTimeout(()=>{ if(!salio && !document.hidden) location.href = "market://details?id="+a.pkg; }, 2500);
   }
 });
+function pedirTelefono(a){
+  const p = prompt("Número de WhatsApp de "+a.n+", con el prefijo del país (por ejemplo 34 600 123 456).\nSe guarda solo en esta tablet.", a.tel||"");
+  if(p===null) return;
+  const tel = p.replace(/\D/g,"");
+  if(tel.length < 9){ alert("Ese número no parece correcto. Escríbelo con el prefijo 34 delante."); return; }
+  a.tel = tel; guardar(); pintar();
+  alert("Guardado. Ahora toca el icono de "+a.n+" y, en la conversación de WhatsApp Business, pulsa la cámara 🎥 para la videollamada.");
+}
 let salio = false, rescate = null;
 document.addEventListener("visibilitychange", ()=>{ if(document.hidden){ salio = true; clearTimeout(rescate); } });
 window.addEventListener("blur", ()=>{ salio = true; clearTimeout(rescate); });
@@ -317,7 +345,7 @@ window.addEventListener("pagehide", ()=>{ salio = true; clearTimeout(rescate); }
   document.getElementById("finEdit").onclick = ()=>document.body.classList.remove("editando");
 })();
 function menuEdicion(){
-  const r = prompt("MODO EDICIÓN\n\nPulsa ✖ en un icono para quitarlo.\n\nOpciones avanzadas (escribe el número o pulsa Cancelar):\n1 = Restaurar el panel original\n2 = Cambiar la pantalla de inicio original (ahora: "+(estado.launcher||LAUNCHER_POR_DEFECTO)+")\n3 = Cambiar la app del robot Cecotec");
+  const r = prompt("MODO EDICIÓN\n\nPulsa ✖ en un icono para quitarlo.\n\nOpciones avanzadas (escribe el número o pulsa Cancelar):\n1 = Restaurar el panel original\n2 = Cambiar la pantalla de inicio original (ahora: "+(estado.launcher||LAUNCHER_POR_DEFECTO)+")\n3 = Cambiar la app del robot Cecotec\n4 = Cambiar el número de un contacto de videollamada");
   if(r==="1" && confirm("¿Volver al panel original? Se perderán las apps añadidas.")){
     estado = { apps: APPS_INICIALES.map(a=>({...a})), launcher: estado.launcher }; guardar(); pintar();
   } else if(r==="2"){
@@ -327,6 +355,12 @@ function menuEdicion(){
     const p = prompt("Pega el enlace de Google Play de la app de tu robot Conga:");
     const pkg = extraerPaquete(p||"");
     if(pkg){ const a = estado.apps.find(x=>x.id==="conga"); if(a){ a.pkg=pkg; guardar(); pintar(); } }
+  } else if(r==="4"){
+    const contactos = estado.apps.filter(x=>x.tipo==="wa");
+    if(!contactos.length){ alert("No hay contactos de videollamada en el panel."); return; }
+    const a = contactos.length===1 ? contactos[0]
+            : contactos[(parseInt(prompt(contactos.map((c,i)=>(i+1)+" = "+c.n).join("\n")),10)||0)-1];
+    if(a) pedirTelefono(a);
   }
 }
 
