@@ -31,7 +31,17 @@
   .bateria .txt{color:var(--txt)}
   .bateria[hidden]{display:none}
   .tiempo{display:flex;gap:14px;align-items:stretch}
-  .tdia{text-align:center;background:var(--card);border-radius:18px;padding:10px 14px;min-width:150px}
+  .tdia{text-align:center;background:var(--card);border-radius:18px;padding:10px 14px;min-width:150px;
+    border:2px solid #3a4150;color:var(--txt);font:inherit;cursor:pointer}
+  .tdia:active{transform:scale(.96);filter:brightness(1.2)}
+  .tdia .ver{margin-top:6px;font-size:15px;font-weight:700;color:#111;background:var(--sol);border-radius:20px;padding:3px 8px}
+  /* Las tarjetas de mejores horas no se ven en la pantalla principal: se abren al tocar AHORA / MAÑANA */
+  main > .solar{display:none}
+  body.solo main > .solar{display:block}
+  body.solo .tdia .ver{display:none}
+  #dlgSol{width:min(860px,96vw);padding:16px}
+  #dlgSol .solar{display:block;margin:0}
+  #dlgSol .cerrar{display:block;width:100%;margin-top:14px;font-size:24px;font-weight:700;padding:16px;border:0;border-radius:16px;background:#3a4150;color:#fff}
   .tdia .lbl{font-size:18px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
   .tdia .ico{font-size:52px;line-height:1.1}
   .tdia .t{font-size:34px;font-weight:700}
@@ -141,6 +151,11 @@
   <div class="aviso" id="aviso"></div>
   <div class="volver">Pulsa ⭘ (inicio) para volver a las aplicaciones</div>
 </main>
+
+<dialog id="dlgSol">
+  <section class="solar" id="dlgSolCont"></section>
+  <button type="button" class="cerrar" onclick="document.getElementById('dlgSol').close()">✖ Cerrar</button>
+</dialog>
 
 <dialog id="dlg">
   <h2>➕ Añadir aplicación</h2>
@@ -433,22 +448,30 @@ function pintarTiempo(d){
   const [icoM,txtM] = wmo(d.daily.weather_code[1]);
   const r = Math.round;
   document.getElementById("tiempo").innerHTML =
-    `<div class="tdia"><div class="lbl">Ahora</div><div class="ico">${ico}</div><div class="t">${r(d.current.temperature_2m)}°</div>
-       <div class="mm">↑${r(d.daily.temperature_2m_max[0])}° ↓${r(d.daily.temperature_2m_min[0])}°</div></div>
-     <div class="tdia man"><div class="lbl">Mañana</div><div class="ico">${icoM}</div><div class="t">${r(d.daily.temperature_2m_max[1])}°</div>
-       <div class="mm">${txtM} · ↓${r(d.daily.temperature_2m_min[1])}°</div></div>`;
+    `<button type="button" class="tdia" data-dia="0"><div class="lbl">Ahora</div><div class="ico">${ico}</div><div class="t">${r(d.current.temperature_2m)}°</div>
+       <div class="mm">↑${r(d.daily.temperature_2m_max[0])}° ↓${r(d.daily.temperature_2m_min[0])}°</div><div class="ver">👆 Mejores horas</div></button>
+     <button type="button" class="tdia man" data-dia="1"><div class="lbl">Mañana</div><div class="ico">${icoM}</div><div class="t">${r(d.daily.temperature_2m_max[1])}°</div>
+       <div class="mm">${txtM} · ↓${r(d.daily.temperature_2m_min[1])}°</div><div class="ver">👆 Mejores horas</div></button>`;
 }
+
+// Al tocar AHORA o MAÑANA se abre la tarjeta de mejores horas de ese día
+document.getElementById("tiempo").addEventListener("click", ev=>{
+  const b = ev.target.closest("[data-dia]"); if(!b) return;
+  const origen = document.getElementById("solar"+b.dataset.dia);
+  if(!origen || !origen.innerHTML.trim()) return;
+  document.getElementById("dlgSolCont").innerHTML = origen.innerHTML;
+  document.getElementById("dlgSol").showModal();
+});
+// Tocar fuera de la ventana también la cierra
+document.getElementById("dlgSol").addEventListener("click", ev=>{ if(ev.target.id==="dlgSol") ev.target.close(); });
 
 const NOMBRE_DIA = ["hoy","mañana","pasado mañana"];
 const TITULO_DIA = ["Hoy","Mañana","Pasado mañana"];
 
 function pintarSolar(d){
-  const ahora = new Date();
-  // Si ya ha pasado lo mejor de hoy (1 h antes de la puesta de sol), las tarjetas son mañana y pasado mañana
-  const puesta = new Date(d.daily.sunset[0]);
-  const base = (ahora > new Date(puesta.getTime()-3600e3)) ? 1 : 0;
-  pintarDia(d, base,   document.getElementById("solar0"), false);
-  pintarDia(d, base+1, document.getElementById("solar1"), true);
+  // solar0 = hoy (botón AHORA), solar1 = mañana (botón MAÑANA)
+  pintarDia(d, 0, document.getElementById("solar0"), true);
+  pintarDia(d, 1, document.getElementById("solar1"), true);
 }
 
 function pintarDia(d, idxDia, el, conLeyenda){
